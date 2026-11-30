@@ -58,8 +58,16 @@ class SyncedNoteRepository implements INoteRepository {
   @override
   Future<void> unarchive(String id) => _local.unarchive(id);
 
+  /// Deletes locally, then removes the cloud copy too (fire-and-forget: an
+  /// offline Firestore delete only completes once the server acks it) so a
+  /// later restore cannot resurrect the note.
   @override
-  Future<void> delete(String id) => _local.delete(id);
+  Future<void> delete(String id) async {
+    await _local.delete(id);
+    try {
+      _remote.delete(id).catchError((_) {}).ignore();
+    } catch (_) {}
+  }
 
   @override
   Future<void> togglePin(String id) => _local.togglePin(id);

@@ -23,6 +23,7 @@ void main() {
         updatedAt: DateTime.utc(2024),
       );
 
+  setUpAll(() => registerFallbackValue(note('fallback')));
   setUp(() => repo = MockNoteRepository());
 
   ProviderContainer makeContainer() {
@@ -128,6 +129,57 @@ void main() {
 
       verify(() => repo.togglePin('n1')).called(1);
       expect(container.read(noteListViewModelProvider).hasError, isFalse);
+    });
+  });
+
+  group('NoteListViewModel.moveToFolder', () {
+    test('files the note under the folder and flags it for sync', () async {
+      when(() => repo.watchAll()).thenAnswer((_) => Stream.value([note('n1')]));
+      when(() => repo.findById('n1')).thenAnswer((_) async => note('n1'));
+      when(() => repo.update(any())).thenAnswer((_) async {});
+      final container = makeContainer();
+      await container.read(noteListViewModelProvider.future);
+
+      await container
+          .read(noteListViewModelProvider.notifier)
+          .moveToFolder('n1', 'folder-1');
+
+      final saved =
+          verify(() => repo.update(captureAny())).captured.single as Note;
+      expect(saved.categoryId, 'folder-1');
+      expect(saved.syncStatus, SyncStatus.local);
+      expect(saved.updatedAt.isAfter(DateTime.utc(2024)), isTrue);
+    });
+
+    test('null takes the note out of its folder', () async {
+      final inFolder = note('n1').inFolder('folder-1');
+      when(() => repo.watchAll()).thenAnswer((_) => Stream.value([inFolder]));
+      when(() => repo.findById('n1')).thenAnswer((_) async => inFolder);
+      when(() => repo.update(any())).thenAnswer((_) async {});
+      final container = makeContainer();
+      await container.read(noteListViewModelProvider.future);
+
+      await container
+          .read(noteListViewModelProvider.notifier)
+          .moveToFolder('n1', null);
+
+      final saved =
+          verify(() => repo.update(captureAny())).captured.single as Note;
+      expect(saved.categoryId, isNull);
+    });
+
+    test('does nothing when the note is already in that folder', () async {
+      final inFolder = note('n1').inFolder('folder-1');
+      when(() => repo.watchAll()).thenAnswer((_) => Stream.value([inFolder]));
+      when(() => repo.findById('n1')).thenAnswer((_) async => inFolder);
+      final container = makeContainer();
+      await container.read(noteListViewModelProvider.future);
+
+      await container
+          .read(noteListViewModelProvider.notifier)
+          .moveToFolder('n1', 'folder-1');
+
+      verifyNever(() => repo.update(any()));
     });
   });
 }

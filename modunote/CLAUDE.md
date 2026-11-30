@@ -113,7 +113,7 @@ lib/
 | Dock | `#211B2E` | `#2B2639` |
 | Record red | `#E5484D` | `#FF6369` |
 
-Note tints (peach, mint, lilac, butter, sky) come from the note's **root category** via `categoryTintIndexProvider`; use `AppColors.tintOf(context, i)`, `accentOf(context)`, `cardOf`, `mutedOf`, `dockOf` rather than picking light/dark constants by hand.
+Note and folder-card tints (peach, mint, lilac, butter, sky) come from the note's/folder's **root folder (category)** via `categoryTintIndexProvider`; use `AppColors.tintOf(context, i)`, `accentOf(context)`, `cardOf`, `mutedOf`, `dockOf` rather than picking light/dark constants by hand.
 Fonts: `Bricolage Grotesque` (headings, weight 700–800, `AppTypography.heading()`) + `Inter` (body, weight 400–600).
 All raw token values are in `lib/core/theme/app_colors.dart`. Motion must collapse to instant when `MediaQuery.disableAnimations` is true.
 
@@ -133,10 +133,13 @@ All raw token values are in `lib/core/theme/app_colors.dart`. Motion must collap
 // Many-to-many with Note via join table (Phase 2)
 ```
 
-### Category
+### Category (= Folder)
 ```dart
-// id, name, parentId? (null = root), sortOrder, createdAt
-// Adjacency-list hierarchy. Max depth: 5
+// id, name, parentId? (null = top level), sortOrder, createdAt, updatedAt
+// Adjacency-list hierarchy. Max depth: 5. Product name is "folder"; the code,
+// table and Firestore collection keep the name `categories` (D14.1).
+// A note is in at most one folder (Note.categoryId). Deleting a folder deletes
+// its subfolders and all their notes (D14.4).
 ```
 
 ### AudioRecord
@@ -161,7 +164,7 @@ All raw token values are in `lib/core/theme/app_colors.dart`. Motion must collap
 
 | Route | Screen | Shell? |
 |---|---|---|
-| `/` | NoteListScreen | ✅ ShellRoute tab 0 (Notes) |
+| `/` | NoteListScreen (folders + loose notes; tag filter) | ✅ ShellRoute tab 0 (Notes) |
 | `/qna` | QnaScreen (RAG QnA) | ✅ ShellRoute tab 1 (Ask) — UI revamp |
 | `/search` | SearchScreen | ✅ ShellRoute tab 2 |
 | `/tags` | TagsScreen | ✅ ShellRoute tab 3 |
@@ -169,6 +172,7 @@ All raw token values are in `lib/core/theme/app_colors.dart`. Motion must collap
 | `/note/new` | NoteEditorScreen (new; `?start=voice\|checklist` from the capture menu) | ❌ Full-screen push |
 | `/note/:id` | NoteEditorScreen (edit) | ❌ Full-screen push |
 | `/archive` | ArchivedNotesScreen | ❌ Full-screen push (from Settings) |
+| `/folder/:id` | FolderScreen (one folder level; `/note/new?folder=<id>` files a new note there) | ❌ Full-screen push (from Home / Tags / parent folder) |
 
 The four shell tabs share a persistent `MNBottomNav` dock plus the separate `MNCaptureButton`, both rendered by `_AppShell` in `app_router.dart`. Pushes to the editor pass `RevealOrigin(...).toExtra()` as GoRouter `extra` so the editor grows from the tapped card / capture button. Tab screens return body content only — no `Scaffold` or `SafeArea`. Note Editor routes are outside the shell and pushed via `context.push`.
 

@@ -42,5 +42,13 @@ void main() {
       expect(updated.id, 'c1');
       expect(updated.parentId, 'root');
     });
+
+    test('updatedAt defaults to createdAt and takes part in equality', () {
+      final c = buildCategory();
+      expect(c.updatedAt, c.createdAt);
+      final later = c.copyWith(updatedAt: DateTime.utc(2025));
+      expect(later.updatedAt, DateTime.utc(2025));
+      expect(later, isNot(equals(c)));
+    });
   });
 }

@@ -3,12 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../data/models/category.dart';
-import '../../../viewmodels/category_tree_view_model.dart';
 import '../../../viewmodels/note_list_view_model.dart';
 import '../../../viewmodels/tag_list_view_model.dart';
 
-/// Horizontal filter chip bar: "All" + one chip per category + one per tag.
+/// Horizontal filter chip bar: "All" + one chip per tag. (Folders are not
+/// filters — they live in the Home grid and have their own screen.)
 class FilterChipBar extends ConsumerWidget {
   const FilterChipBar({super.key});
 
@@ -16,19 +15,15 @@ class FilterChipBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final filter = ref.watch(noteFilterNotifierProvider);
     final tagsAsync = ref.watch(tagListViewModelProvider);
-    final categoriesAsync = ref.watch(categoryTreeViewModelProvider);
 
     final tags = tagsAsync.valueOrNull ?? [];
-    final categories = categoriesAsync.valueOrNull ?? <Category>[];
 
-    if (tags.isEmpty && categories.isEmpty) return const SizedBox.shrink();
+    if (tags.isEmpty) return const SizedBox.shrink();
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cs = Theme.of(context).colorScheme;
     final chipBg = isDark ? AppColors.darkChipBg : AppColors.lightChipBg;
     final chipText = isDark ? AppColors.darkChipText : AppColors.lightChipText;
-    final muted =
-        isDark ? AppColors.darkOnSurfaceMuted : AppColors.lightOnSurfaceMuted;
 
     final isAll = filter.type == NoteFilterType.all;
 
@@ -49,26 +44,7 @@ class FilterChipBar extends ConsumerWidget {
             onTap: () =>
                 ref.read(noteFilterNotifierProvider.notifier).setAll(),
           ),
-          if (categories.isNotEmpty) ...[
-            const SizedBox(width: 6),
-            for (final cat in categories) ...[
-              _FilterChip(
-                label: cat.name,
-                isSelected: filter.type == NoteFilterType.category &&
-                    filter.id == cat.id,
-                selectedBg: cs.primary,
-                selectedFg: cs.onPrimary,
-                defaultBg: chipBg,
-                defaultFg: chipText,
-                prefix: Icons.folder_outlined,
-                prefixColor: muted,
-                onTap: () => ref
-                    .read(noteFilterNotifierProvider.notifier)
-                    .setCategory(cat.id, cat.name),
-              ),
-              const SizedBox(width: 6),
-            ],
-          ],
+          const SizedBox(width: 6),
           if (tags.isNotEmpty) ...[
             for (final tag in tags) ...[
               _FilterChip(
@@ -101,8 +77,6 @@ class _FilterChip extends StatelessWidget {
     required this.defaultBg,
     required this.defaultFg,
     required this.onTap,
-    this.prefix,
-    this.prefixColor,
   });
 
   final String label;
@@ -112,8 +86,6 @@ class _FilterChip extends StatelessWidget {
   final Color defaultBg;
   final Color defaultFg;
   final VoidCallback onTap;
-  final IconData? prefix;
-  final Color? prefixColor;
 
   @override
   Widget build(BuildContext context) {
@@ -137,10 +109,6 @@ class _FilterChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (prefix != null) ...[
-              Icon(prefix, size: 13, color: isSelected ? fg : prefixColor),
-              const SizedBox(width: 4),
-            ],
             Text(
               label,
               style: AppTypography.inter(

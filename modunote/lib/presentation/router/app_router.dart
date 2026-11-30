@@ -15,6 +15,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/app_toast.dart';
 import '../../services/sync/cloud_sync_service.dart';
 import '../views/auth/login_screen.dart';
+import '../views/folder/folder_screen.dart';
 import '../views/note_list/note_list_screen.dart';
 import '../views/note_editor/note_editor_screen.dart';
 import '../views/qna/qna_screen.dart';
@@ -41,14 +42,26 @@ abstract class AppRoutes {
   static const String archive = '/archive';
   static const String qna = '/qna';
   static const String login = '/login';
+  static const String folder = '/folder/:id';
+
+  /// Builds the path of the folder screen for [id].
+  static String folderPath(String id) => '/folder/$id';
 
   /// Builds the edit-note path for a specific [id].
   static String editNotePath(String id) => '/note/$id';
 
   /// New-note path that asks the editor to start as [kind]
   /// (voice → recording starts, checklist → first line is a checklist item).
-  static String newNoteAs(CaptureKind kind) =>
-      kind == CaptureKind.text ? newNote : '$newNote?start=${kind.name}';
+  ///
+  /// With [folderId] the new note is filed in that folder (the folder screen's
+  /// capture button).
+  static String newNoteAs(CaptureKind kind, {String? folderId}) {
+    final query = [
+      if (kind != CaptureKind.text) 'start=${kind.name}',
+      if (folderId != null) 'folder=${Uri.encodeQueryComponent(folderId)}',
+    ].join('&');
+    return query.isEmpty ? newNote : '$newNote?$query';
+  }
 }
 
 /// GoRouter instance provided to [MaterialApp.router].
@@ -130,6 +143,7 @@ GoRouter router(Ref ref) {
             startMode: CaptureKind.values.asNameMap()[
                     state.uri.queryParameters['start']] ??
                 CaptureKind.text,
+            initialFolderId: state.uri.queryParameters['folder'],
           ),
         ),
       ),
@@ -139,6 +153,15 @@ GoRouter router(Ref ref) {
         pageBuilder: (context, state) => sharedAxisPage(
           state,
           const Scaffold(body: SafeArea(child: SettingsScreen())),
+        ),
+      ),
+      // A folder's contents — pushed from Home / the Tags tab / a parent folder.
+      // Grows out of the tapped folder card (falls back to shared-axis).
+      GoRoute(
+        path: AppRoutes.folder,
+        pageBuilder: (context, state) => revealPage(
+          state,
+          FolderScreen(folderId: state.pathParameters['id']!),
         ),
       ),
       GoRoute(

@@ -3,13 +3,13 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../core/utils/app_toast.dart';
 import '../../data/datasources/local/database_providers.dart';
-import '../../data/models/category.dart';
 import '../../data/models/note.dart';
-import 'category_tree_view_model.dart';
 
 part 'note_list_view_model.g.dart';
 
-enum NoteFilterType { all, category, tag }
+/// Home filter. Folders are no longer a filter — they are browsed on their
+/// own screen (`/folder/:id`); only tags filter the Home list.
+enum NoteFilterType { all, tag }
 
 class NoteFilter {
   const NoteFilter({
@@ -32,9 +32,6 @@ class NoteFilterNotifier extends _$NoteFilterNotifier {
 
   void setAll() => state = const NoteFilter();
 
-  void setCategory(String id, String name) =>
-      state = NoteFilter(type: NoteFilterType.category, id: id, name: name);
-
   void setTag(String id, String name) =>
       state = NoteFilter(type: NoteFilterType.tag, id: id, name: name);
 }
@@ -51,32 +48,7 @@ class NoteListViewModel extends _$NoteListViewModel {
         return repo.watchAll();
       case NoteFilterType.tag:
         return repo.watchByTag(filter.id!);
-      case NoteFilterType.category:
-        final allCategories =
-            ref.watch(categoryTreeViewModelProvider).valueOrNull ?? [];
-        final ids = _collectDescendants(allCategories, filter.id!).toList();
-        return repo.watchByCategoryIds(ids);
     }
-  }
-
-  /// BFS/iterative expansion: collects [rootId] and all descendant IDs
-  /// from the flat adjacency-list [all].
-  static Set<String> _collectDescendants(
-      List<Category> all, String rootId) {
-    final result = <String>{rootId};
-    bool changed = true;
-    while (changed) {
-      changed = false;
-      for (final cat in all) {
-        if (cat.parentId != null &&
-            result.contains(cat.parentId!) &&
-            !result.contains(cat.id)) {
-          result.add(cat.id);
-          changed = true;
-        }
-      }
-    }
-    return result;
   }
 
   Future<void> archive(String id) async {
@@ -92,6 +64,18 @@ class NoteListViewModel extends _$NoteListViewModel {
       await ref.read(noteRepositoryProvider).delete(id);
     } catch (e) {
       _reportFailure("Couldn't delete the note.", e);
+    }
+  }
+
+  /// Files the note under [folderId] (null = back to Home, no folder).
+  Future<void> moveToFolder(String noteId, String? folderId) async {
+    try {
+      final repo = ref.read(noteRepositoryProvider);
+      final note = await repo.findById(noteId);
+      if (note == null || note.categoryId == folderId) return;
+      await repo.update(note.inFolder(folderId));
+    } catch (e) {
+      _reportFailure("Couldn't move the note.", e);
     }
   }
 

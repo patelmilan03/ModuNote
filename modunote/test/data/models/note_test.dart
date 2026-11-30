@@ -73,5 +73,26 @@ void main() {
       expect(n.isArchived, false);
       expect(n.syncStatus, SyncStatus.local);
     });
+
+    test('inFolder files or clears the folder (copyWith cannot clear it)', () {
+      final n = Note(
+        id: 'x',
+        title: 't',
+        content: const {},
+        categoryId: 'old',
+        isPinned: true,
+        createdAt: DateTime.utc(2024),
+        updatedAt: DateTime.utc(2024),
+        syncStatus: SyncStatus.synced,
+      );
+
+      final moved = n.inFolder('new');
+      expect(moved.categoryId, 'new');
+      expect(moved.isPinned, isTrue);
+      expect(moved.syncStatus, SyncStatus.local);
+      expect(moved.updatedAt.isAfter(n.updatedAt), isTrue);
+
+      expect(n.inFolder(null).categoryId, isNull);
+    });
   });
 }

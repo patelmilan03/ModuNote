@@ -348,6 +348,7 @@ Categories are stored as a flat list with a nullable `parentId` (adjacency list 
 Assigning a category from the note editor opens a bottom sheet (`MNCategoryPickerSheet`) showing the full tree. Spec: `MODUNOTE_UI_REFERENCE.md § 3.5`. Tree rows are indented by `paddingLeft = 10.0 + depth * 20.0`. Expand/collapse state is local to the sheet (not persisted).
 
 **D8.4 — PD-01 resolved: re-parent deletion policy**
+⚠️ Superseded 2026-11-30 by D14.4 (deleting a folder now deletes its subtree).
 ✅ Resolved at Phase 8 start (developer decision).
 When a category is deleted, its direct children are re-parented to the deleted category's parent (grandparent), or to root (`parentId = null`) if no grandparent. Notes whose `categoryId` equals the deleted category are set to `null` (Uncategorised). The alternative (cascade delete all descendants) was rejected — it would silently delete subtrees the user may want to keep.
 
@@ -710,6 +711,36 @@ Four Stage 2 open items (flagged in `PHASE_12_PLAN.md`) resolved with the develo
 **D13.7 — Focused-starter automated test suites (Flutter + backend).** Added before the planned de-bloat pass as a refactor safety net: Flutter (models, view-models via mocktail, local repos via in-memory Drift, `RemoteNoteService` via `MockClient`) and backend pytest (chunking, tag parsing, token verification, per-user scoping, endpoints with the service layer mocked). No live LLM/DB/network in tests.
 
 **D13.8 — Supabase consolidation APPROVED (not started).** Decided to eventually replace Firebase (Auth + Firestore) with Supabase (Auth + Postgres + **RLS**) so per-user isolation is DB-enforced rather than relying on a hand-written `WHERE user_id` (the exact class of bug behind D13.3), consolidating on the Supabase Postgres already used for vectors. Locked defaults: keep Drift local-first; RAG retrieval via FastAPI + verified Supabase JWT first (a Supabase RPC under the user JWT as a follow-up); clean-slate data; keep the anonymous guest option. Phased S1–S4 in `SUPABASE_MIGRATION_PLAN.md`; `supabase/schema.sql` (tables + RLS) drafted. Blocked on developer Supabase console setup.
+
+---
+
+## Phase 14 — Folders (2026-11-30, MN-76)
+
+Milan asked for folders on the Home screen instead of category chips. Answers he gave: tags stay and keep their chip row; a note lives in at most one folder; notes with no folder stay on Home; nesting if easy; Home shows folders and loose notes together with file-manager sorting; deleting a folder deletes its notes; folders sync; "categories become folders — we are upgrading that feature".
+
+**D14.1 — Folders ARE the old categories (same table, same collection)**
+Folders reuse the `categories` table, `Note.categoryId`, `ICategoryRepository` and the Firestore `categories` collection. Only the product language changed (UI says "folder"). Rationale: categories were already a one-folder-per-note adjacency-list tree (D8.1/D8.2) that syncs; a second parallel concept would give every note two overlapping containers. Existing categories and their notes become folders automatically; no data migration beyond one column. Code identifiers keep the `Category` name on purpose (renaming would churn the DB, sync keys and ~40 files for no behaviour gain).
+
+**D14.2 — Home is a folder level; folders are a screen, not a filter**
+Home (`parentId == null`) shows top-level folders + notes with no folder; notes filed in a folder appear only inside it. A note whose folder no longer exists is treated as unfiled so it can never vanish. `/folder/:id` shows one level (direct subfolders + direct notes). `NoteFilterType.category` and the chip-bar folder chips were removed; the tag chips and the tag filter are unchanged and a tag filter still lists every matching note flat, whatever folder it is in. `buildFolderLevel` / `orderLevel` (`folder_level_view_model.dart`) are pure and unit-tested.
+
+**D14.3 — Sorting like a file manager**
+`FolderSort.updated`: folders and notes mixed, newest first. A folder's "updated" is the newest of its own rename/move and any note or subfolder inside it (computed, not stored, so it needs no write when a note changes). `FolderSort.type`: folders first (A→Z) then notes newest first. Pinned notes keep their own PINNED section at each level. The choice is kept in memory for the session (`FolderSortNotifier`, keepAlive), not persisted.
+
+**D14.4 — Deleting a folder deletes everything inside (supersedes D8.4 / PD-01 re-parenting)**
+`ICategoryRepository.delete` removes the folder, all subfolders, every note in them (archived ones too), their audio rows, join rows and — after the transaction commits — the audio files. It returns a `FolderDeletion` (folder + note ids) so the caller can remove the same documents from Firestore. The UI always confirms first and states the counts (`countContents`). Tags left unused are pruned afterwards.
+
+**D14.5 — Nesting depth is checked for the whole subtree**
+Max depth stays 5. `move` now checks `parentDepth + subtreeHeight <= 5` (before, only the moved node's own depth was checked, so moving a deep subtree could exceed the limit) and rejects moving a folder into itself/its subtree. `CategoriesDao.moveCategory` now writes NULL when promoting to the top level (it used `Value.absent()`, so "move to top level" silently did nothing).
+
+**D14.6 — Schema v3: `categories.updated_at`**
+Added so rename/move can be merged on restore and folders can sort by activity. Migration adds the column and backfills `updated_at = created_at`. Firestore `categories` docs gain `updatedAt`; old docs without it fall back to `createdAt`.
+
+**D14.7 — Sync**
+`backupToCloud` already pushed folders (with `parentId`). Changes: restore now overwrites a local folder when the cloud copy is newer (rename/move from another device) and nulls a `parentId` that points at a missing folder; `CloudSyncService.deleteFromCloud` removes deleted folders and notes from Firestore (best effort, chunked) so a restore cannot resurrect them. `SyncedNoteRepository.delete` now also removes the note's cloud document (fire-and-forget) — before, a deleted note stayed in Firestore and came back on restore. Known gap, unchanged: notes deleted from Home/folders are not removed from the RAG index (same as before).
+
+**D14.8 — Creating notes in a folder**
+The folder screen has its own capture button (`/note/new?folder=<id>`), and the editor/Home long-press sheet have "Move to folder" / "No folder". The editor chip and picker now say "folder".
 
 ---
 

@@ -48,6 +48,7 @@ class NoteEditorScreen extends ConsumerStatefulWidget {
     super.key,
     this.noteId,
     this.startMode = CaptureKind.text,
+    this.initialFolderId,
   });
 
   /// Null = new note. Non-null = editing existing note.
@@ -57,6 +58,10 @@ class NoteEditorScreen extends ConsumerStatefulWidget {
   /// voice (recording starts straight away) or checklist (the first line is
   /// an unchecked checklist item). Ignored when editing an existing note.
   final CaptureKind startMode;
+
+  /// Folder a NEW note is filed in (opened from a folder screen). Ignored when
+  /// editing an existing note.
+  final String? initialFolderId;
 
   @override
   ConsumerState<NoteEditorScreen> createState() => _NoteEditorScreenState();
@@ -204,6 +209,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
         id: UuidGenerator.generate(),
         title: title,
         content: content,
+        categoryId: widget.initialFolderId,
         createdAt: now,
         updatedAt: now,
       );
@@ -441,13 +447,19 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
 
   // ─── Category picker ──────────────────────────────────────────────────────
 
+  /// The note's folder; for a brand-new note that has not been saved yet it is
+  /// the folder the editor was opened from.
+  String? get _folderId => _currentNote != null
+      ? _currentNote!.categoryId
+      : widget.initialFolderId;
+
   Future<void> _onCategoryTap() async {
     final result = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => MNCategoryPickerSheet(
-        currentCategoryId: _currentNote?.categoryId,
+        currentCategoryId: _folderId,
       ),
     );
 
@@ -455,7 +467,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     if (result == null || !mounted) return;
 
     final newCategoryId = result.isEmpty ? null : result;
-    if (newCategoryId == _currentNote?.categoryId) return;
+    if (newCategoryId == _folderId) return;
 
     if (_currentNote == null) {
       _debounce?.cancel();
@@ -851,14 +863,14 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     // Resolve category name (full wiring in Phase 8).
     String? categoryName;
     int? tintIndex;
-    if (_currentNote?.categoryId != null) {
+    if (_folderId != null) {
       final cats =
           ref.watch(categoryTreeViewModelProvider).valueOrNull ?? [];
       categoryName = cats
-          .where((c) => c.id == _currentNote!.categoryId)
+          .where((c) => c.id == _folderId)
           .map((c) => c.name)
           .firstOrNull;
-      tintIndex = ref.watch(categoryTintIndexProvider)[_currentNote!.categoryId];
+      tintIndex = ref.watch(categoryTintIndexProvider)[_folderId];
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;

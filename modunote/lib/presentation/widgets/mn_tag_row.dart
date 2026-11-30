@@ -4,7 +4,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../data/models/tag.dart';
 
-/// Category + tag chips, wrapped, inside the tinted editor header.
+/// Folder + tag chips, wrapped, inside the tinted editor header.
 /// Purely presentational — all state callbacks are passed from NoteEditorScreen.
 /// Spec: MODUNOTE_UI_REFERENCE.md § 3.4
 class MNTagRow extends StatelessWidget {
@@ -37,7 +37,7 @@ class MNTagRow extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         _CategoryChip(
-          label: categoryName ?? 'No category',
+          label: categoryName ?? 'No folder',
           onTap: onCategoryTap,
           isDark: isDark,
         ),
@@ -90,7 +90,7 @@ class _CategoryChip extends StatelessWidget {
 
     return Semantics(
       button: true,
-      label: 'Category: $label',
+      label: 'Folder: $label',
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onTap,

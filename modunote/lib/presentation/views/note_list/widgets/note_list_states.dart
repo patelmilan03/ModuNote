@@ -135,9 +135,7 @@ class FilteredEmptyState extends ConsumerWidget {
     final muted =
         isDark ? AppColors.darkOnSurfaceMuted : AppColors.lightOnSurfaceMuted;
 
-    final label = filter.type == NoteFilterType.category
-        ? (filter.name ?? 'this category')
-        : '#${filter.name ?? 'this tag'}';
+    final label = '#${filter.name ?? 'this tag'}';
 
     return Column(
       children: [
@@ -178,9 +176,12 @@ class FilteredEmptyState extends ConsumerWidget {
   }
 }
 
-/// Empty state — no notes at all (no filter active).
+/// Empty state — no notes and no folders (no filter active). [onNewFolder]
+/// adds a "New folder" shortcut under the hint.
 class EmptyState extends StatelessWidget {
-  const EmptyState({super.key});
+  const EmptyState({super.key, this.onNewFolder});
+
+  final VoidCallback? onNewFolder;
 
   @override
   Widget build(BuildContext context) {
@@ -219,6 +220,14 @@ class EmptyState extends StatelessWidget {
                     color: muted,
                   ),
                 ),
+                if (onNewFolder != null) ...[
+                  const SizedBox(height: 8),
+                  TextButton.icon(
+                    onPressed: onNewFolder,
+                    icon: const Icon(Icons.create_new_folder_outlined, size: 18),
+                    label: const Text('New folder'),
+                  ),
+                ],
               ],
             ),
           ),
