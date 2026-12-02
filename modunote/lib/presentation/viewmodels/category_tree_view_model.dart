@@ -2,13 +2,16 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show Ref;
 
+import '../../core/errors/app_exception.dart';
 import '../../core/utils/app_toast.dart';
 import '../../data/datasources/local/database_providers.dart';
 import '../../data/models/category.dart';
+import '../../services/sync/cloud_sync_service.dart';
+import 'tag_list_view_model.dart';
 
 part 'category_tree_view_model.g.dart';
 
-/// Exposes a flat list of all categories.
+/// Exposes a flat list of all folders (stored as "categories").
 /// Consumers build the display tree from [Category.parentId] adjacency links.
 @riverpod
 class CategoryTreeViewModel extends _$CategoryTreeViewModel {
@@ -39,16 +42,61 @@ class CategoryTreeViewModel extends _$CategoryTreeViewModel {
   Future<void> move(String id, String? newParentId) async {
     try {
       await ref.read(categoryRepositoryProvider).move(id, newParentId);
+    } on ValidationException catch (e) {
+      // e.g. "Maximum folder nesting depth (5) reached." — say why it failed.
+      showErrorToast(e.message, dedupeKey: 'category-mutation');
     } catch (e) {
       _reportFailure("Couldn't move the folder.", e);
     }
   }
 
-  Future<void> delete(String id) async {
+  /// Renames the folder [id]. Rethrows validation errors (blank name) so the
+  /// dialog can show them; list state stays untouched.
+  Future<void> rename(String id, String name) async {
+    final all = state.valueOrNull ?? const <Category>[];
+    final folder = all.where((c) => c.id == id).firstOrNull;
+    if (folder == null) return;
     try {
-      await ref.read(categoryRepositoryProvider).delete(id);
+      await ref
+          .read(categoryRepositoryProvider)
+          .update(folder.copyWith(name: name));
+    } catch (e) {
+      debugPrint('CategoryTreeViewModel: rename failed — $e');
+      rethrow;
+    }
+  }
+
+  /// How many subfolders / notes deleting [id] would remove (for the
+  /// confirmation dialog).
+  Future<({int folders, int notes})> countContents(String id) =>
+      ref.read(categoryRepositoryProvider).countContents(id);
+
+  /// Deletes the folder with its subfolders and every note inside, then removes
+  /// the same rows from the cloud copy and prunes tags nothing uses any more.
+  /// Returns true on success.
+  Future<bool> delete(String id) async {
+    try {
+      final deleted = await ref.read(categoryRepositoryProvider).delete(id);
+      if (!deleted.isEmpty) {
+        try {
+          ref
+              .read(cloudSyncServiceProvider)
+              .deleteFromCloud(
+                noteIds: deleted.noteIds,
+                folderIds: deleted.folderIds,
+              )
+              .ignore();
+        } catch (e) {
+          debugPrint('CategoryTreeViewModel: cloud cleanup skipped — $e');
+        }
+        if (deleted.noteIds.isNotEmpty) {
+          await ref.read(tagListViewModelProvider.notifier).pruneOrphans();
+        }
+      }
+      return true;
     } catch (e) {
       _reportFailure("Couldn't delete the folder.", e);
+      return false;
     }
   }
 

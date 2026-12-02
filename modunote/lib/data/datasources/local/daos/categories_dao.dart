@@ -58,15 +58,25 @@ class CategoriesDao extends DatabaseAccessor<AppDatabase>
     return (delete(categoriesTable)..where((t) => t.id.equals(id))).go();
   }
 
-  Future<void> moveCategory(String id, String? newParentId) async {
+  /// Re-parents [id]. A null [newParentId] promotes it to the top level (the
+  /// column is explicitly written to NULL — `Value.absent()` would leave the
+  /// old parent in place).
+  Future<void> moveCategory(String id, String? newParentId,
+      {required DateTime updatedAt}) async {
     await (update(categoriesTable)..where((t) => t.id.equals(id))).write(
       CategoriesTableCompanion(
-        parentId: newParentId != null
-            ? Value(newParentId)
-            : const Value.absent(),
+        parentId: Value(newParentId),
+        updatedAt: Value(updatedAt),
       ),
     );
   }
+
+  /// Hard-deletes every category whose id is in [ids].
+  Future<int> deleteCategories(Iterable<String> ids) {
+    return (delete(categoriesTable)..where((t) => t.id.isIn(ids))).go();
+  }
+
+  Future<List<CategoryRow>> findAll() => select(categoriesTable).get();
 
   Future<void> updateSortOrder(String id, int sortOrder) async {
     await (update(categoriesTable)..where((t) => t.id.equals(id))).write(

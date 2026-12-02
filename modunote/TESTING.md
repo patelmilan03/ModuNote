@@ -1473,6 +1473,29 @@ Section 41:  41.1, 41.2, 41.3, 41.8, 41.9, 41.11, 41.12
 
 ---
 
+## Section 47 — Folders (MN-76)
+
+| # | Check | Expected |
+|---|---|---|
+| 🔴 47.1 | Home with at least one folder and one loose note. | Folder cards and loose notes share one grid; the tag row shows "All" + tags only (no folder chips). |
+| 🔴 47.2 | Tap "New folder", type a name, Create. | A tinted folder card appears on Home. |
+| 🔴 47.3 | Tap a folder card. | Folder screen opens (grows out of the card) showing only that folder's notes and subfolders; breadcrumb shows where it is. |
+| 🔴 47.4 | In a folder tap the coral + and create a text note. | The note is saved inside that folder and does NOT appear on Home. |
+| 🔴 47.5 | Long-press a note on Home → "Move to folder" → pick a folder. | The note leaves Home and shows up in the folder. Move it back with "No folder". |
+| 47.6 | In the editor tap the folder chip and pick another folder / "No folder". | Chip updates immediately. |
+| 🔴 47.7 | Folder ⋯ → New subfolder, then open it and add a note. | Subfolder card appears in the parent; counts on the parent include the subfolder's notes. |
+| 47.8 | Folder ⋯ → Move to… → "Top level (Home)". | Folder moves to Home. Its own subtree is not offered as a target. |
+| 47.9 | Try to nest 6 levels deep. | Error toast: maximum folder nesting depth (5) reached. |
+| 🔴 47.10 | Folder ⋯ → Delete folder. | Dialog names the number of notes/subfolders that will be deleted; Cancel keeps everything. |
+| 🔴 47.11 | Confirm the delete. | Folder, subfolders and all their notes (archived too) are gone; unused tags disappear from the Tags tab. |
+| 47.12 | Sort menu → "Folders first". | Sections become FOLDERS then NOTES; "Last updated" mixes them again. |
+| 47.13 | Tap a tag chip on Home. | Flat PINNED/RECENT list of every note with that tag, including ones inside folders. |
+| 47.14 | Tags tab → tap a folder in the Folders card. | The folder screen opens. |
+| 🔴 47.15 | Rename / move / delete a folder, background the app, then sign in on a fresh install. | Restored folders match (names, hierarchy); deleted folders and their notes do not come back. |
+| 47.16 | Upgrade an existing install (v2 database) over this build. | App opens; old categories show as folders with their notes inside. |
+
+---
+
 ## Smoke Test — Phase 11.5 additions
 
 Add these to the quick smoke pass (~5 min):
@@ -1482,6 +1505,7 @@ Section 43:  43.1, 43.3, 43.5, 43.8
 Section 44:  44.1, 44.3, 44.4
 Section 45:  45.1, 45.3, 45.5, 45.7
 Section 46:  46.1, 46.3, 46.5
+Section 47:  47.1, 47.2, 47.3, 47.4, 47.10, 47.11
 ```
 
 ---

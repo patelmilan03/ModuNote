@@ -25,9 +25,10 @@ part 'cloud_sync_service.g.dart';
 ///   /users/{uid}/categories/{categoryId}
 ///
 /// Restore is atomic (single Drift transaction) and never clobbers newer local
-/// edits: tags/categories are inserted only when absent locally (tags de-duped
-/// by NAME to respect the UNIQUE(name) constraint), and a note is overwritten
-/// only when the cloud copy is newer (by `updatedAt`) or missing locally.
+/// edits: tags are inserted only when absent locally (de-duped by NAME to
+/// respect the UNIQUE(name) constraint), and a note or folder (the
+/// `categories` collection) is overwritten only when the cloud copy is newer
+/// (by `updatedAt`) or missing locally.
 @Riverpod(keepAlive: true)
 CloudSyncService cloudSyncService(Ref ref) =>
     CloudSyncService(ref.watch(appDatabaseProvider));
@@ -37,7 +38,13 @@ class CloudSyncService {
 
   final AppDatabase _db;
 
-  String? get _uid => FirebaseAuth.instance.currentUser?.uid;
+  String? get _uid {
+    try {
+      return FirebaseAuth.instance.currentUser?.uid;
+    } catch (_) {
+      return null; // Firebase not initialised (web demo, tests).
+    }
+  }
 
   CollectionReference<Map<String, dynamic>>? _col(String name) {
     final uid = _uid;
@@ -90,6 +97,36 @@ class CloudSyncService {
     }
   }
 
+  // ── Delete (local deletion → cloud) ─────────────────────────────────────
+
+  /// Removes the given notes and folders from the cloud copy so a restore
+  /// cannot bring them back. Best-effort: logs and returns on any error;
+  /// no-op when signed out. Chunked below Firestore's 500-op batch cap.
+  Future<void> deleteFromCloud({
+    Iterable<String> noteIds = const [],
+    Iterable<String> folderIds = const [],
+  }) async {
+    final notesCol = _col('notes');
+    final catsCol = _col('categories');
+    if (notesCol == null || catsCol == null) return;
+    try {
+      final refs = <DocumentReference<Map<String, dynamic>>>[
+        for (final id in noteIds) notesCol.doc(id),
+        for (final id in folderIds) catsCol.doc(id),
+      ];
+      const chunkSize = 450;
+      for (var i = 0; i < refs.length; i += chunkSize) {
+        final batch = FirebaseFirestore.instance.batch();
+        for (final ref in refs.skip(i).take(chunkSize)) {
+          batch.delete(ref);
+        }
+        await batch.commit();
+      }
+    } catch (e) {
+      debugPrint('CloudSyncService.deleteFromCloud: $e');
+    }
+  }
+
   // ── Restore (cloud → local) ─────────────────────────────────────────────
 
   /// Pulls cloud data into local Drift, atomically. Categories → tags → notes →
@@ -108,17 +145,34 @@ class CloudSyncService {
     final noteDocs = (await notesCol.get()).docs;
 
     return _db.transaction(() async {
-      // ── Categories: insert those missing locally (by id). ──
-      final knownCatIds =
-          (await _db.select(_db.categoriesTable).get()).map((c) => c.id).toSet();
+      // ── Folders (categories): insert those missing locally; overwrite a
+      //    local folder only when the cloud copy is newer (rename / move from
+      //    another device). Missing/invalid `updatedAt` → epoch → never wins. ──
+      final localCats = {
+        for (final c in await _db.select(_db.categoriesTable).get()) c.id: c,
+      };
+      final knownCatIds = localCats.keys.toSet();
       for (final doc in catDocs) {
         final data = doc.data();
         final id = (data['id'] as String?) ?? doc.id;
-        if (knownCatIds.contains(id)) continue;
+        final local = localCats[id];
+        if (local != null) {
+          final cloudUpdated = _toDate(data['updatedAt']);
+          if (!cloudUpdated.isAfter(local.updatedAt)) continue;
+        }
         await _db
             .into(_db.categoriesTable)
             .insertOnConflictUpdate(_mapToCategoryCompanion(data, id));
         knownCatIds.add(id);
+      }
+      // A restored folder must never point at a parent that does not exist.
+      for (final c in await _db.select(_db.categoriesTable).get()) {
+        if (c.parentId != null && !knownCatIds.contains(c.parentId)) {
+          await (_db.update(_db.categoriesTable)
+                ..where((t) => t.id.equals(c.id)))
+              .write(const CategoriesTableCompanion(
+                  parentId: drift.Value(null)));
+        }
       }
 
       // ── Tags: de-dupe by NAME (tags.name is UNIQUE), not just id. Build a
@@ -224,6 +278,8 @@ class CloudSyncService {
         'parentId': c.parentId,
         'sortOrder': c.sortOrder,
         'createdAt': Timestamp.fromDate(c.createdAt),
+        'updatedAt': Timestamp.fromDate(
+            c.updatedAt.millisecondsSinceEpoch == 0 ? c.createdAt : c.updatedAt),
       };
 
   NotesTableCompanion _mapToNoteCompanion(
@@ -264,6 +320,10 @@ class CloudSyncService {
         parentId: drift.Value(m['parentId'] as String?),
         sortOrder: drift.Value((m['sortOrder'] as int?) ?? 0),
         createdAt: _toDate(m['createdAt']),
+        // Backups from before v3 have no `updatedAt`: fall back to creation.
+        updatedAt: drift.Value(m['updatedAt'] == null
+            ? _toDate(m['createdAt'])
+            : _toDate(m['updatedAt'])),
       );
 
   DateTime _toDate(Object? v) {

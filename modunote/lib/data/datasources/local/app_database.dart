@@ -28,7 +28,7 @@ part 'app_database.g.dart';
 
 /// The single Drift database for ModuNote.
 ///
-/// Schema version: 1
+/// Schema version: 3 (v2: FTS trigger fix, v3: categories.updated_at)
 ///
 /// Tables: notes, tags, note_tags, categories, audio_records
 /// FTS5:   notes_fts (content table over notes, kept in sync by 3 triggers)
@@ -39,7 +39,7 @@ part 'app_database.g.dart';
 /// Migration strategy:
 /// - onCreate: creates all tables, the FTS5 virtual table, and its three
 ///   triggers (insert / update / delete).
-/// - onUpgrade: empty for schema version 1; real migrations added in Phase 10.
+/// - onUpgrade: v2 rebuilds the FTS triggers; v3 adds categories.updated_at.
 @DriftDatabase(
   tables: [
     NotesTable,
@@ -71,7 +71,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -107,6 +107,13 @@ class AppDatabase extends _$AppDatabase {
             // any stale entries left by the broken triggers.
             await customStatement(
                 "INSERT INTO notes_fts(notes_fts) VALUES('rebuild')");
+          }
+          if (from < 3) {
+            // Folders (ex-categories) gain `updated_at`; existing rows start
+            // out "updated" when they were created.
+            await m.addColumn(categoriesTable, categoriesTable.updatedAt);
+            await customStatement(
+                'UPDATE categories SET updated_at = created_at');
           }
         },
       );

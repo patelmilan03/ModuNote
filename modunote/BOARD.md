@@ -1,6 +1,6 @@
 ---
 project: ModuNote
-updated: 2026-11-27
+updated: 2026-11-30
 source: BACKLOG.md (deep, full ranked list — this board holds the active/near-term view)
 ---
 
@@ -43,7 +43,7 @@ source: BACKLOG.md (deep, full ranked list — this board holds the active/near-
 
 ## 🔵 In Progress
 
-_(nothing in flight)_
+- [ ] MN-76 · Folders on Home (categories become folders) — PR open, waiting for Milan's on-device check  @both #feature
 
 ## ⛔ Blocked
 

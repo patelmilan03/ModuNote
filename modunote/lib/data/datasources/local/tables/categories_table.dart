@@ -13,6 +13,11 @@ class CategoriesTable extends Table {
   TextColumn get parentId => text().nullable()();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
   IntColumn get createdAt => integer().map(const DateTimeConverter())();
+  // Bumped on rename / move (schema v3). Folder "last updated" on Home is the
+  // later of this and the newest note inside the folder.
+  IntColumn get updatedAt => integer()
+      .map(const DateTimeConverter())
+      .withDefault(const Constant(0))();
 
   @override
   Set<Column> get primaryKey => {id};

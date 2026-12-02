@@ -17,8 +17,8 @@ import '../../widgets/mn_empty_badge.dart';
 import '../../widgets/mn_skeletons.dart';
 
 /// Tags tab (UI revamp 2026-11): tag bubbles sized by note count, then a
-/// Folders card listing the category tree. Tapping a bubble or a folder
-/// filters Home by it; long-pressing a bubble deletes the tag.
+/// Folders card listing the folder tree. Tapping a bubble filters Home by that
+/// tag and tapping a folder opens it; long-pressing a bubble deletes the tag.
 class TagsScreen extends ConsumerWidget {
   const TagsScreen({super.key});
 
@@ -174,12 +174,7 @@ class TagsScreen extends ConsumerWidget {
             counts: ref.watch(categoryNoteCountsProvider).valueOrNull ??
                 const {},
             tintIndex: ref.watch(categoryTintIndexProvider),
-            onTap: (c) {
-              ref
-                  .read(noteFilterNotifierProvider.notifier)
-                  .setCategory(c.id, c.name);
-              context.go(AppRoutes.home);
-            },
+            onTap: (c) => context.push(AppRoutes.folderPath(c.id)),
           ),
         ],
       ],

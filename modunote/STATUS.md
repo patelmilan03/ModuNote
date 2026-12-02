@@ -46,6 +46,14 @@
 
 ## Current Status & Next Phase
 
+### 📁 Folders on Home — 2026-11-30 (MN-76) — 🔵 PR open, awaiting Milan's on-device check
+
+- **What:** categories became **folders** (same table / Firestore collection, see `DECISIONS.md` Phase 14). Home shows top-level folders and loose notes in one grid; notes filed in a folder live only inside it. `/folder/:id` screen per folder (subfolders + notes, breadcrumb, own capture button that files new notes there). Sort menu: last updated (mixed) or folders first. Tag chip row keeps "All" + tags only; a tag filter still shows every matching note flat.
+- **Manage:** New folder / New subfolder / Rename / Move to… / Delete folder (confirms with counts, then deletes the subtree incl. archived notes + audio). Notes: long-press → "Move to folder", editor folder chip + picker.
+- **Data:** schema **v3** (`categories.updated_at`, backfilled), folder-subtree depth check (max 5), "move to top level" fixed, restore merges newer folder edits, deleted folders/notes are removed from Firestore (`CloudSyncService.deleteFromCloud`), `SyncedNoteRepository.delete` now also deletes the cloud copy.
+- **Gates:** `flutter analyze` 0; **189** Flutter tests green (new: folder repo delete/move/depth, v2→v3 migration, folder level/sort logic, category VM, Home + folder screen widget tests).
+- **Not done / open:** sort choice is not persisted; deleted notes are still not de-indexed from the RAG backend (unchanged); drag-to-reorder / recolour folders not built (tint comes from the root folder).
+
 ### 🎨 UI revamp — branch `ui-revamp` (2026-11-24, MN-74) — ✅ merged into `main` (PR #24)
 
 > Built on branch `ui-revamp` (an agreed one-off exception to the "all work lands on `main`" rule) and merged into `main` via PR #24 on 2026-11-24 after Milan's on-device review.

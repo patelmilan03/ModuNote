@@ -9,6 +9,7 @@ import '../../../router/app_router.dart';
 import '../../../router/route_transitions.dart';
 import '../../../viewmodels/note_list_view_model.dart';
 import '../../../viewmodels/tag_list_view_model.dart';
+import '../../../widgets/mn_category_picker_sheet.dart';
 import '../../../widgets/mn_note_card.dart';
 
 /// Swipeable note card: swipe left = archive, swipe right = pin toggle (both
@@ -45,6 +46,10 @@ class SwipeableNoteCard extends ConsumerWidget {
           Navigator.of(sheetContext).pop();
           ref.read(noteListViewModelProvider.notifier).togglePin(note.id);
         },
+        onMove: () {
+          Navigator.of(sheetContext).pop();
+          _moveToFolder(context, ref);
+        },
         onArchive: () {
           Navigator.of(sheetContext).pop();
           ref.read(noteListViewModelProvider.notifier).archive(note.id);
@@ -55,6 +60,22 @@ class SwipeableNoteCard extends ConsumerWidget {
         },
       ),
     );
+  }
+
+  /// Folder picker → files the note in the chosen folder ("No folder" takes it
+  /// back out to Home).
+  Future<void> _moveToFolder(BuildContext context, WidgetRef ref) async {
+    final result = await showModalBottomSheet<String>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => MNCategoryPickerSheet(currentCategoryId: note.categoryId),
+    );
+    if (result == null) return; // dismissed
+    await ref
+        .read(noteListViewModelProvider.notifier)
+        .moveToFolder(note.id, result.isEmpty ? null : result);
   }
 
   void _confirmDelete(BuildContext context, WidgetRef ref) {
@@ -164,12 +185,14 @@ class _NoteActionsSheet extends StatelessWidget {
   const _NoteActionsSheet({
     required this.note,
     required this.onPin,
+    required this.onMove,
     required this.onArchive,
     required this.onDelete,
   });
 
   final Note note;
   final VoidCallback onPin;
+  final VoidCallback onMove;
   final VoidCallback onArchive;
   final VoidCallback onDelete;
 
@@ -223,6 +246,12 @@ class _NoteActionsSheet extends StatelessWidget {
             label: note.isPinned ? 'Unpin' : 'Pin to top',
             color: variantColor,
             onTap: onPin,
+          ),
+          _ActionTile(
+            icon: Icons.drive_file_move_outlined,
+            label: 'Move to folder',
+            color: variantColor,
+            onTap: onMove,
           ),
           _ActionTile(
             icon: Icons.archive_outlined,

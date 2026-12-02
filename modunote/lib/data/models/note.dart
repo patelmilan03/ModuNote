@@ -59,6 +59,22 @@ class Note extends Equatable {
         syncStatus: syncStatus ?? this.syncStatus,
       );
 
+  /// Copy of this note filed under [folderId] (null = no folder). Needed
+  /// because [copyWith] cannot clear a nullable field (D3.7). Bumps
+  /// `updatedAt` and flags the note for the next cloud sync.
+  Note inFolder(String? folderId) => Note(
+        id: id,
+        title: title,
+        content: content,
+        categoryId: folderId,
+        tagIds: tagIds,
+        isPinned: isPinned,
+        isArchived: isArchived,
+        createdAt: createdAt,
+        updatedAt: DateTime.now(),
+        syncStatus: SyncStatus.local,
+      );
+
   @override
   List<Object?> get props => [
         id, title, content, categoryId, tagIds,

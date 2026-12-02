@@ -104,6 +104,7 @@ Full executor + human briefs for both chunks are in `NEXT_THREAD.md`.
 | 35 | MN-35 | Phase 12 Stage 3 remainder — Langfuse tracing → RAGAS eval baseline → light guardrails | Feature (README P3 · `PHASE_12_PLAN.md` Stage 3) | 🤝 | ⬜ |
 | 36 | MN-36 | Deployment hardening — tighten backend `ALLOWED_ORIGINS` + scheduled `pg_dump` backup | Feature (README P4 · `PHASE_12_PLAN.md` Stage 4) | 🤝 | ⬜ |
 | 33.5 | MN-74 | **UI revamp** — "Tangerine Pop" palette, Bricolage Grotesque headings, Nav A (ink dock + coral capture button), category-tinted notes, all screens restyled, dark mode, motion (`animations` pkg). Built on branch `ui-revamp` (draft PR into `main`, merge only after Milan's on-device sign-off). Spec: design doc https://claude.ai/artifact/Lb1xGCVASMBdmdPJJNyDKr · mockup https://claude.ai/artifact/1mQRKvEi8DT2wABw5bhmQG | Feature (UI) | 🤝 | ✅ Done (PR #24, 2026-11-24) |
+| 33.6 | MN-76 | **Folders on Home** — categories become folders: Home shows folders + loose notes in one grid (sort by last updated / folders first), `/folder/:id` screen, nesting (max 5), move notes/folders, delete folder deletes its notes (confirmed), Firestore sync incl. deletes, schema v3 (`categories.updated_at`). Decisions D14.1–D14.8 | Feature | 🤝 | 🔵 In review (PR) |
 | 37 | MN-37 | Supabase consolidation S1–S4 — auth + data + vectors on one Postgres, RLS-enforced; removes Firebase | Feature (README P5 · `SUPABASE_MIGRATION_PLAN.md`) | 🤝 | ⬜ |
 
 ---
@@ -154,6 +155,8 @@ Full executor + human briefs for both chunks are in `NEXT_THREAD.md`.
 _(move rows here with the completion date as they land)_
 
 - 2026-11-27 · Bug sweep — fixed 14 of 16 audited bugs, one PR each (#39–#52): MN-10 #39, MN-12 #40 (not reproducible; regression tests only), MN-13 #52 (error toast from the view-model; list stays on screen), MN-14 #45, MN-15 #49, MN-16 #41, MN-17 #42, MN-18 #43, MN-20 #44, MN-21 #51, MN-22 #46, MN-23 #48, MN-24 #50, MN-26 #47. MN-19 (issue #12, obsolete: app-background now runs `CloudSyncService.backupToCloud()`) and MN-25 (issue #17, won't fix: practically unreachable) closed as not planned. MN-11 (Bug 17, audio leak on note delete) is NOT part of this sweep and is still ⬜. The audio, mic, bottom-sheet and editor fixes have no automated tests and still need an on-device check.
+
+- 2026-11-30 · MN-76 — Folders on Home (see `DECISIONS.md` Phase 14, `TESTING.md` section 47). Status stays 🔵 until Milan has checked it on a device.
 
 - 2026-11-25 · MN-75 — Tags tab bugs. (1) Tapping a tag bubble only navigated to Home: `NoteFilterNotifier` was auto-dispose, and nothing watches it while the Tags tab is showing, so the filter reset to "All" before Home mounted. Now `keepAlive: true`, so Home opens with that tag's chip selected and the list filtered. (2) Note-card and editor tag chips ignored the tag's colour (they were plain white/grey; Tags-tab bubbles were coloured by *list position*, so a tag's colour changed as counts changed). New `AppColors.tagTintIndex(name)` (stable FNV-1a hash of the tag name → one of the 5 note tints, no schema change) now colours the Tags bubble, note-card chips and editor chips identically, with a thin stripe-colour outline for contrast in light and dark. Tests added (`tag_color_test.dart`, `NoteFilterNotifier` keep-alive test).
 

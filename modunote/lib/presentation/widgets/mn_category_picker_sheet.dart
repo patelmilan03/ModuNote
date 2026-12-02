@@ -1,26 +1,43 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/errors/app_exception.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/app_toast.dart';
 import '../../core/theme/app_typography.dart';
 import '../../data/models/category.dart';
 import '../viewmodels/category_tree_view_model.dart';
 
-/// Bottom sheet that lets the user assign a category to a note.
+/// Bottom sheet that lets the user pick a folder: to file a note in, or (with
+/// [excludeId]) a new parent for a folder.
 ///
 /// Returns via [Navigator.pop]:
-///   - A non-empty [String] (the selected category id)
-///   - An empty [String] `""` to unassign (None)
+///   - A non-empty [String] (the selected folder id)
+///   - An empty [String] `""` for "no folder" / top level
 ///   - `null` if dismissed with no change
 ///
 /// Spec: MODUNOTE_UI_REFERENCE.md § 3.5
 class MNCategoryPickerSheet extends ConsumerStatefulWidget {
   const MNCategoryPickerSheet({
     required this.currentCategoryId,
+    this.title = 'Move to folder',
+    this.subtitle = 'Organise this note in your folder tree',
+    this.noneLabel = 'No folder',
+    this.excludeId,
     super.key,
   });
 
   final String? currentCategoryId;
+
+  final String title;
+  final String subtitle;
+
+  /// Label of the row that returns `""` (no folder / top level).
+  final String noneLabel;
+
+  /// When moving a folder: this folder and its whole subtree are hidden, so it
+  /// cannot be moved into itself.
+  final String? excludeId;
 
   @override
   ConsumerState<MNCategoryPickerSheet> createState() =>
@@ -41,6 +58,25 @@ class _MNCategoryPickerSheetState
     _selectedId = widget.currentCategoryId;
     // Pre-expand ancestors so the current selection is visible on open.
     _expandedIds = {};
+  }
+
+  /// Drops [MNCategoryPickerSheet.excludeId] and everything under it.
+  List<Category> _visible(List<Category> all) {
+    final ex = widget.excludeId;
+    if (ex == null) return all;
+    final hidden = <String>{ex};
+    var changed = true;
+    while (changed) {
+      changed = false;
+      for (final c in all) {
+        if (c.parentId != null &&
+            hidden.contains(c.parentId) &&
+            hidden.add(c.id)) {
+          changed = true;
+        }
+      }
+    }
+    return [for (final c in all) if (!hidden.contains(c.id)) c];
   }
 
   /// Initialises [_expandedIds] once the flat category list is available.
@@ -113,7 +149,7 @@ class _MNCategoryPickerSheetState
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Move to category',
+                        widget.title,
                         style: AppTypography.heading(
                           fontSize: 19,
                           fontWeight: FontWeight.w800,
@@ -123,7 +159,7 @@ class _MNCategoryPickerSheetState
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Organise this note in your folder tree',
+                        widget.subtitle,
                         style: AppTypography.inter(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w400,
@@ -155,7 +191,8 @@ class _MNCategoryPickerSheetState
               maxHeight: MediaQuery.of(context).size.height * 0.55,
             ),
             child: categoriesAsync.when(
-              data: (categories) {
+              data: (allCategories) {
+                final categories = _visible(allCategories);
                 // One-time expansion init when data first arrives.
                 if (_expandedIds.isEmpty && _selectedId != null) {
                   _initExpanded(categories);
@@ -179,7 +216,7 @@ class _MNCategoryPickerSheetState
                 padding: const EdgeInsets.all(32),
                 child: Center(
                   child: Text(
-                    'Could not load categories',
+                    'Could not load folders',
                     style: AppTypography.inter(
                       fontSize: 14,
                       fontWeight: FontWeight.w400,
@@ -231,7 +268,7 @@ class _MNCategoryPickerSheetState
     // Build the flat ordered list of visible rows to feed into ListView.
     final rows = <Widget>[];
 
-    // "None" row — unassigns the category.
+    // "None" row — unassigns the folder (or picks the top level).
     rows.add(_buildNoneRow(
       isDark: isDark,
       onSurface: onSurface,
@@ -326,7 +363,7 @@ class _MNCategoryPickerSheetState
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'None',
+                widget.noneLabel,
                 style: AppTypography.heading(
                   fontSize: 14.5,
                   fontWeight:
@@ -476,7 +513,7 @@ class _MNCategoryPickerSheetState
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'New category',
+                'New folder',
                 style: AppTypography.heading(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
@@ -520,7 +557,7 @@ class _MNCategoryPickerSheetState
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(
-          'New category',
+          'New folder',
           style: AppTypography.heading(
             fontSize: 17,
             fontWeight: FontWeight.w700,
@@ -571,10 +608,10 @@ class _MNCategoryPickerSheetState
       await ref
           .read(categoryTreeViewModelProvider.notifier)
           .insert(name: trimmed, parentId: _selectedId);
+    } on ValidationException catch (e) {
+      showErrorToast(e.message, dedupeKey: 'folder-create');
     } catch (_) {
-      // ValidationException (depth limit) or DatabaseException — sheet stays
-      // open; user can try a different parent. No silent swallow needed here
-      // because CategoryTreeViewModel already sets AsyncError state.
+      showErrorToast("Couldn't create the folder.", dedupeKey: 'folder-create');
     }
   }
 }

@@ -201,6 +201,16 @@ class NotesDao extends DatabaseAccessor<AppDatabase> with _$NotesDaoMixin {
     );
   }
 
+  /// Ids of every note (archived ones included) filed under any of
+  /// [categoryIds]. Used to delete a folder's contents with the folder.
+  Future<List<String>> findNoteIdsByCategoryIds(
+      Iterable<String> categoryIds) async {
+    final rows = await (select(notesTable)
+          ..where((t) => t.categoryId.isIn(categoryIds)))
+        .get();
+    return [for (final r in rows) r.id];
+  }
+
   /// Sets [categoryId] to null on every note that currently belongs to
   /// [categoryId]. Called by [LocalCategoryRepository.delete] before the
   /// category row is removed so no note is left referencing a deleted category.
