@@ -47,8 +47,9 @@ class MNNoteCard extends StatelessWidget {
     this.tintIndex,
   });
 
-  /// Note tint index (0..4) from the note's root category, or null for a
-  /// plain card. See `categoryTintIndexProvider`.
+  /// Note tint index (0..4) from the note's root category. When null and the
+  /// note has tags, the card takes its first tag's colour (separate tag
+  /// palette); with neither it is a plain card. See `categoryTintIndexProvider`.
   final int? tintIndex;
 
   final Note note;
@@ -83,13 +84,21 @@ class MNNoteCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cs = Theme.of(context).colorScheme;
 
-    // Tinted by root category (UI revamp); no category → plain card.
-    final tint = tintIndex == null ? null : AppColors.tintOf(context, tintIndex!);
+    // Folder wins: tinted by root category (UI revamp). No folder but tags →
+    // the first tag's colour from the separate tag palette. Neither → plain.
+    final tagTinted = tintIndex == null && tagNames.isNotEmpty;
+    final tint = tintIndex != null
+        ? AppColors.tintOf(context, tintIndex!)
+        : tagTinted
+            ? AppColors.tagTintOf(context, tagNames.first)
+            : null;
     final cardBg = tint ?? AppColors.cardOf(context);
     final metaColor = tint != null ? cs.onSurfaceVariant : AppColors.mutedOf(context);
     // Pin icon: ink/cream on a light tint, the tint's stripe colour on dark.
     final pinColor = tint != null && isDark
-        ? AppColors.tintStripes[tintIndex! % AppColors.tintStripes.length]
+        ? (tagTinted
+            ? AppColors.tagAccentOf(tagNames.first)
+            : AppColors.tintStripes[tintIndex! % AppColors.tintStripes.length])
         : AppColors.accentOf(context);
 
     final preview = _preview();

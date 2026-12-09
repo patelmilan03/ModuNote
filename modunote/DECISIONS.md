@@ -742,6 +742,9 @@ Added so rename/move can be merged on restore and folders can sort by activity. 
 **D14.8 — Creating notes in a folder**
 The folder screen has its own capture button (`/note/new?folder=<id>`), and the editor/Home long-press sheet have "Move to folder" / "No folder". The editor chip and picker now say "folder".
 
+**D14.9 — Tag colours vs folder colours (2026-12-09, Milan's pick)**
+Folder tints and tag colours used to share one 5-pastel palette, so a tag chip could look identical to a folder tint, and a note with tags but no folder got a plain card. Now tags have their own palette (`AppColors.lightTagTints` / `darkTagTints` / `tagStripes`: rose, aqua, lime, orchid, slate; hash of the lowercase tag name as before, so a tag keeps one colour everywhere). `MNNoteCard` tint rule: folder tint wins; else the note's FIRST tag's colour; else plain card. Folder tints stay peach/mint/lilac/butter/sky.
+
 ---
 
 ## Design System Decisions

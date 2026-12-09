@@ -15,7 +15,7 @@ void main() {
         'a long tag name',
       ]) {
         final i = AppColors.tagTintIndex(name);
-        expect(i, inInclusiveRange(0, AppColors.lightTints.length - 1));
+        expect(i, inInclusiveRange(0, AppColors.lightTagTints.length - 1));
         expect(AppColors.tagTintIndex(name), i);
         expect(AppColors.tagTintIndex(name.toUpperCase()), i);
       }
@@ -62,9 +62,68 @@ void main() {
       final deco = chip.decoration! as BoxDecoration;
       final tints =
           brightness == Brightness.dark
-              ? AppColors.darkTints
-              : AppColors.lightTints;
+              ? AppColors.darkTagTints
+              : AppColors.lightTagTints;
       expect(deco.color, tints[AppColors.tagTintIndex('ideas')]);
     });
+
+    testWidgets('card tint: folder wins, else first tag, else plain '
+        '($brightness)', (tester) async {
+      final note = Note(
+        id: 'n1',
+        title: 'Title',
+        content: const {'ops': []},
+        createdAt: DateTime.utc(2024),
+        updatedAt: DateTime.utc(2024),
+      );
+      final dark = brightness == Brightness.dark;
+      Future<Color?> cardColor({int? tint, List<String> tags = const []}) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(brightness: brightness),
+            home: Scaffold(
+              body: MNNoteCard(
+                note: note,
+                tagNames: tags,
+                tintIndex: tint,
+                onTap: () {},
+              ),
+            ),
+          ),
+        );
+        final box = tester.widget<Container>(
+          find
+              .descendant(
+                of: find.byType(GestureDetector),
+                matching: find.byType(Container),
+              )
+              .first,
+        );
+        return (box.decoration! as BoxDecoration).color;
+      }
+
+      final folderTints = dark ? AppColors.darkTints : AppColors.lightTints;
+      final tagTints = dark ? AppColors.darkTagTints : AppColors.lightTagTints;
+
+      // Folder tint wins over tags.
+      expect(await cardColor(tint: 2, tags: ['ideas']), folderTints[2]);
+      // No folder: first tag's colour, from the tag palette.
+      expect(
+        await cardColor(tags: ['ideas', 'youtube']),
+        tagTints[AppColors.tagTintIndex('ideas')],
+      );
+      // Neither: plain card.
+      expect(await cardColor(), isNot(anyOf(folderTints)));
+      expect(await cardColor(), isNot(anyOf(tagTints)));
+    });
   }
+
+  test('tag palette is distinct from the folder palette', () {
+    for (final t in AppColors.lightTagTints) {
+      expect(AppColors.lightTints, isNot(contains(t)));
+    }
+    for (final t in AppColors.darkTagTints) {
+      expect(AppColors.darkTints, isNot(contains(t)));
+    }
+  });
 }
