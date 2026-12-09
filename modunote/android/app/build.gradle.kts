@@ -55,8 +55,8 @@ android {
         release {
             // R8 code + resource shrinking. Firebase/Google sign-in pull in a
             // lot of Java code that is otherwise shipped unstripped.
-            isMinifyEnabled = true
-            isShrinkResources = true
+            isMinifyEnabled = false // TEMP (auth persistence test): R8 off
+            isShrinkResources = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
