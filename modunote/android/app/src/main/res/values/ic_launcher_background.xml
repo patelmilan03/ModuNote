@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tangerine Pop coral. Temporary launcher icon: see tool/icon/make_icon.py -->
+    <color name="ic_launcher_background">#FF5C3A</color>
+</resources>
