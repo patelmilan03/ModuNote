@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, kReleaseMode;
 import 'package:http/http.dart' as http;
 
 import '../../core/errors/app_exception.dart';
@@ -17,11 +17,19 @@ import '../../data/models/qna_answer.dart';
 /// device or in production.
 class RemoteNoteService {
   RemoteNoteService({String? baseUrl})
-      : _baseUrl = baseUrl ??
-            const String.fromEnvironment(
-              'API_BASE_URL',
-              defaultValue: 'http://10.0.2.2:8000/api/v1',
-            );
+      : _baseUrl = baseUrl ?? _defaultBaseUrl;
+
+  /// Production API on Render. Release builds fall back to this when no
+  /// `--dart-define=API_BASE_URL` is passed, so a locally built release APK
+  /// (not just CI) talks to the real server instead of the emulator loopback.
+  static const String _prodBaseUrl = 'https://modunote-api.onrender.com/api/v1';
+
+  /// `--dart-define=API_BASE_URL=…` wins; otherwise release → Render, debug →
+  /// 10.0.2.2 (the Android emulator's loopback to the host machine).
+  static const String _defaultBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: kReleaseMode ? _prodBaseUrl : 'http://10.0.2.2:8000/api/v1',
+  );
 
   final String _baseUrl;
 
