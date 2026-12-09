@@ -11,7 +11,7 @@ import java.security.KeyStore
  *
  * Firebase Auth persists the signed-in user encrypted with a Tink keyset kept in
  * SharedPreferences, wrapped by a master key in the Android Keystore
- * ([MASTER_KEY_ALIAS]). Android Auto Backup restores the SharedPreferences
+ * (alias `firebear_main_key_id_for_storage_crypto.<app key>`). Android Auto Backup restores the SharedPreferences
  * (keyset + stored user) on a reinstall, but never the Keystore key. The SDK then
  * finds a keyset it cannot decrypt, fails to initialise ("Keystore cannot load
  * the key"), and never persists a session: the user lands on the login screen on
@@ -38,7 +38,13 @@ class ModuNoteApplication : Application() {
 
             val keyStore = KeyStore.getInstance("AndroidKeyStore")
             keyStore.load(null)
-            if (keyStore.containsAlias(MASTER_KEY_ALIAS)) return // healthy
+            // The SDK's real alias carries a per-app suffix
+            // (firebear_main_key_id_for_storage_crypto.<app key>), so match on
+            // the prefix: any Firebase Auth master key means the storage is
+            // readable and must be left alone. Only delete when none exists.
+            val hasMasterKey = keyStore.aliases().asSequence()
+                .any { it.startsWith(MASTER_KEY_ALIAS_PREFIX) }
+            if (hasMasterKey) return // healthy
 
             Log.w(
                 TAG,
@@ -55,6 +61,6 @@ class ModuNoteApplication : Application() {
     private companion object {
         const val TAG = "ModuNoteAuthRepair"
         const val AUTH_PREFS_PREFIX = "com.google.firebase.auth.api"
-        const val MASTER_KEY_ALIAS = "firebear_main_key_id_for_storage_crypto"
+        const val MASTER_KEY_ALIAS_PREFIX = "firebear_main_key_id_for_storage_crypto"
     }
 }
