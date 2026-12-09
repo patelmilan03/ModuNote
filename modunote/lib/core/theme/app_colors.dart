@@ -100,6 +100,34 @@ abstract class AppColors {
     Color(0xFF5BA4E6),
   ];
 
+  // ─── Tag colours (rose, aqua, lime, orchid, slate) ────────────
+  // A separate palette from the folder tints above, so a tag's colour is
+  // never mistaken for a folder's. Used by tag chips, Tags-tab bubbles, and
+  // as the card tint of a note that has tags but no folder.
+  static const List<Color> lightTagTints = [
+    Color(0xFFFFCFE0),
+    Color(0xFFB9EAEC),
+    Color(0xFFE0F1AE),
+    Color(0xFFF1CCF2),
+    Color(0xFFD9DFEA),
+  ];
+  static const List<Color> darkTagTints = [
+    Color(0xFF4F2236),
+    Color(0xFF17414A),
+    Color(0xFF3A4519),
+    Color(0xFF47244F),
+    Color(0xFF2E3547),
+  ];
+
+  /// Saturated companion of each tag colour (chip outline, pin accent).
+  static const List<Color> tagStripes = [
+    Color(0xFFF2709F),
+    Color(0xFF3CB8C4),
+    Color(0xFF9CC63A),
+    Color(0xFFC668D1),
+    Color(0xFF7C8AA8),
+  ];
+
   static bool _isDark(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark;
 
@@ -127,16 +155,20 @@ abstract class AppColors {
     for (final u in tagName.toLowerCase().codeUnits) {
       h = ((h ^ u) * 0x01000193) & 0xFFFFFFFF;
     }
-    return h % lightTints.length;
+    return h % lightTagTints.length;
   }
 
-  /// Fill for a tag chip/bubble: the tag's tint in the current theme.
+  /// Fill for a tag chip/bubble: the tag's colour in the current theme.
   static Color tagTintOf(BuildContext context, String tagName) =>
-      tintOf(context, tagTintIndex(tagName));
+      (_isDark(context) ? darkTagTints : lightTagTints)[tagTintIndex(tagName)];
 
   /// Outline for a tag chip so it stays visible on a card of the same tint.
   static Color tagStripeOf(String tagName) =>
-      tintStripes[tagTintIndex(tagName)].withValues(alpha: 0.7);
+      tagStripes[tagTintIndex(tagName)].withValues(alpha: 0.7);
+
+  /// Solid (full-opacity) stripe colour for a tag.
+  static Color tagAccentOf(String tagName) =>
+      tagStripes[tagTintIndex(tagName)];
 
   /// Tint for tint index [i] (wraps) in the current theme.
   static Color tintOf(BuildContext context, int i) =>
