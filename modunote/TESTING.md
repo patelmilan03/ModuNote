@@ -1496,6 +1496,19 @@ Section 41:  41.1, 41.2, 41.3, 41.8, 41.9, 41.11, 41.12
 
 ---
 
+## Section 48 — Automatic AI indexing
+
+| # | Check | Expected |
+|---|---|---|
+| 🔴 48.1 | Settings → Ask your notes scope: add a tag that existing notes carry, then press back WITHOUT tapping "Re-index all notes now". | A toast "Indexed N notes for AI search" appears; Ask can now cite those notes. |
+| 48.2 | Open Settings and leave again without changing anything. | No toast, no network traffic (nothing changed). |
+| 🔴 48.3 | Edit an in-scope note, close the editor, then send the app to the background (Home button) and check Supabase `documents`. | The note is present once; no duplicate push for notes that did not change. |
+| 48.4 | Edit an in-scope note, close it, remove its scope tag from Settings, leave Settings. | The note disappears from `documents` (deindexed). |
+| 48.5 | Turn on airplane mode, change the scope, leave Settings. | At most one "failed — check connection" toast; the app stays responsive. Turn the network back on and background the app: the pending notes get indexed. |
+| 48.6 | Press "Re-index all notes now". | Still force-pushes every in-scope note, spinner while running. |
+
+---
+
 ## Smoke Test — Phase 11.5 additions
 
 Add these to the quick smoke pass (~5 min):

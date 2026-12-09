@@ -5,6 +5,7 @@ import 'package:toastification/toastification.dart';
 import 'core/demo/demo_seeder.dart';
 import 'core/theme/app_theme.dart';
 import 'presentation/router/app_router.dart';
+import 'presentation/viewmodels/rag_auto_sync_provider.dart';
 
 // Watches the router and theme mode from Riverpod so the whole app
 // reactively rebuilds when either changes.
@@ -18,6 +19,8 @@ class ModuNoteApp extends ConsumerWidget {
     final themeMode = ref.watch(themeModeNotifierProvider);
     // Seeds the read-only demo dataset on the web build (no-op on native).
     ref.watch(demoSeedProvider);
+    // Indexes changed notes for AI search whenever the app is backgrounded.
+    ref.watch(ragAutoSyncProvider);
 
     return ToastificationWrapper(
       child: MaterialApp.router(
