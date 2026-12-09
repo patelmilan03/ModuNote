@@ -1,0 +1,30 @@
+name: Render keep-warm
+
+# Render's free tier sleeps after ~15 min idle and then takes ~50 s to wake,
+# which makes the first Ask / index call from the app time out. The external
+# pinger (UptimeRobot / cron-job.org) stopped, so ping /health from here too.
+# GitHub cron is best-effort (can lag a few minutes), so keep the interval short.
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: render-keepwarm
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    name: Ping Render /health
+    if: github.repository_owner == 'patelmilan03'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: GET /health
+        run: |
+          curl --silent --show-error --location --retry 3 --retry-delay 15 \
+            --retry-all-errors --max-time 90 --fail \
+            https://modunote-api.onrender.com/health
