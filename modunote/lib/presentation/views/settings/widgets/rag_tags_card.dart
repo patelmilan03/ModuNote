@@ -104,7 +104,7 @@ class RagTagsCard extends ConsumerWidget {
           const SizedBox(height: 4),
           Text(
             'Notes with any of these tags are indexed for AI answers. '
-            'Reopen a note after changing tags here to apply the change.',
+            'Changes apply automatically when you leave Settings.',
             style: AppTypography.inter(
               fontSize: 12.5,
               fontWeight: FontWeight.w400,

@@ -35,6 +35,11 @@ abstract class AppConstants {
   /// Persisted set of RAG trigger tags (editable in Settings, Phase 12 Stage 2).
   static const String prefRagIndexTags = 'rag_index_tags';
 
+  /// Persisted ledger of what the RAG backend currently holds, as a JSON map
+  /// `noteId -> content signature`. Lets the automatic sync (Settings close,
+  /// app backgrounded) push only notes that changed since their last index.
+  static const String prefRagIndexLedger = 'rag_index_ledger';
+
   // ─── RAG / AI (Phase 12 Stage 2) ──────────────────────────────
   /// DEFAULT set of trigger tags (lowercase). A note carrying any of these is
   /// indexed on the backend for RAG QnA; losing all of them (or deletion)

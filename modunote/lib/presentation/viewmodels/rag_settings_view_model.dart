@@ -17,9 +17,15 @@ part 'rag_settings_view_model.g.dart';
 class RagIndexTags extends _$RagIndexTags {
   static const _key = AppConstants.prefRagIndexTags;
 
+  late final Future<void> _ready;
+
+  /// Completes once the persisted set has been loaded, so background syncs
+  /// that fire right after a cold start don't run against the defaults.
+  Future<void> ensureLoaded() => _ready;
+
   @override
   Set<String> build() {
-    _load();
+    _ready = _load();
     return AppConstants.ragIndexTags;
   }
 

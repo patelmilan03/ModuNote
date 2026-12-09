@@ -25,6 +25,7 @@ import '../../../services/speech/speech_to_text_service.dart';
 import '../../viewmodels/audio_editor_view_model.dart';
 import '../../viewmodels/category_tree_view_model.dart';
 import '../../viewmodels/note_editor_view_model.dart';
+import '../../viewmodels/rag_reindex_view_model.dart';
 import '../../viewmodels/rag_settings_view_model.dart';
 import '../../viewmodels/tag_list_view_model.dart';
 import '../../widgets/mn_editor_toolbar.dart';
@@ -757,6 +758,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
             onPressed: () async {
               Navigator.of(ctx).pop();
               final service = ref.read(remoteNoteServiceProvider);
+              final reindex = ref.read(ragReindexProvider.notifier);
               try {
                 await ref
                     .read(noteEditorViewModelProvider(noteId: widget.noteId)
@@ -764,7 +766,9 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                     .delete(noteId);
               } catch (_) {}
               // Remove from the RAG index too (fire-and-forget, non-fatal).
-              unawaited(service.deindexNote(noteId: noteId).catchError((_) {}));
+              unawaited(service.deindexNote(noteId: noteId).then(
+                  (_) => reindex.recordRemoved(noteId),
+                  onError: (_) {}));
               // Clean up any tags orphaned by deleting this note.
               unawaited(ref.read(tagListViewModelProvider.notifier).pruneOrphans());
               if (mounted) context.pop();
@@ -817,6 +821,9 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     final isIndexable = tagNames.any(triggerTags.contains);
     final service = ref.read(remoteNoteServiceProvider);
     final content = plainTextFromDelta(note.content);
+    // Keeps the auto-sync ledger in step so the next background pass doesn't
+    // re-push what was just indexed. Notifier is keepAlive, safe to hold.
+    final reindex = ref.read(ragReindexProvider.notifier);
     unawaited(() async {
       try {
         if (isIndexable) {
@@ -826,8 +833,11 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
             content: content,
             tags: tagNames,
           );
+          await reindex.recordIndexed(
+              note.id, ragSignature(note.title, content, tagNames));
         } else {
           await service.deindexNote(noteId: note.id);
+          await reindex.recordRemoved(note.id);
         }
       } catch (_) {
         // Non-fatal — local Drift is the source of truth. Surface only INDEX
