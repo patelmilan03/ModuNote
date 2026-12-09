@@ -6,6 +6,8 @@ source: BACKLOG.md (deep, full ranked list — this board holds the active/near-
 
 # ModuNote — Board
 
+> **⚠️ Superseded 2026-12-09:** the live tracker is now the GitHub Project **[ModuNote Tracker](https://github.com/users/patelmilan03/projects/3)** (issues #1–#136 plus PRs; fields Status, Priority, Owner, Area, Issue Type). This file is kept as the historical ledger and as the source of the `MN-##` ids, which also appear in the issue titles. **Do not add new work here; open a GitHub issue and add it to the Project.**
+
 > Card order within a column = priority (top = do first). `BACKLOG.md` remains the
 > exhaustive ranked list + parked tail; low-priority long tails below are single
 > pointer cards, not one-per-row, to keep this board scannable.

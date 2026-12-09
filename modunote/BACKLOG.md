@@ -1,4 +1,6 @@
-# ModuNote — BACKLOG (single source of truth for all planned work)
+# ModuNote — BACKLOG (historical ledger; live tracker is the GitHub Project)
+
+> **⚠️ Superseded 2026-12-09:** the live tracker is now the GitHub Project **[ModuNote Tracker](https://github.com/users/patelmilan03/projects/3)** (issues #1–#136 plus PRs; fields Status, Priority, Owner, Area, Issue Type). This file is kept as the historical ledger and as the source of the `MN-##` ids, which also appear in the issue titles. **Do not add new work here; open a GitHub issue and add it to the Project.**
 
 > **This file is the ONE prioritized list of everything actionable on ModuNote** — tasks, bugs, cleanup, roadmap features, ops chores, and open decisions. If it is planned and not yet done, it lives here, ranked.
 >

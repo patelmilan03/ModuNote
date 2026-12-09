@@ -310,7 +310,7 @@ The pre-generated stub `app_router.g.dart` in Phase 1 must be replaced by runnin
 | `.firebaserc` | Firebase project alias — `default → modunote-ba654` |
 | `MODUNOTE_UI_REFERENCE.md` | Full pixel-level UI spec from Claude Design |
 | `STATUS.md` | Project status + handoff — phase log, current state, next-phase scope (former `progress.md` + `THREAD_HANDOFF.md`, merged) |
-| `BACKLOG.md` | **Single source of truth for ALL planned work** — features, bugs, cleanup, ops, decisions — ranked, with stable `MN-##` ids. Add new work here and nowhere else (rule in "Session Context Log"). |
+| `BACKLOG.md` | Historical ledger of planned work with the stable `MN-##` ids. **Superseded 2026-12-09 by the GitHub Project (https://github.com/users/patelmilan03/projects/3); do not add new work here.** |
 | `BUGS.md` | Permanent known-bug ledger (canonical for bug *detail*; `BACKLOG.md` ranks them and links here). Seeded by the 2026-07-18 audit — 17 pre-existing bugs w/ location, repro, fix, and fix-order. |
 | `PHASE_12_PLAN.md` | Detailed Phase 12 AI build spec — all 4 stages with per-stage task checklists. The standing plan any thread follows. |
 | `TESTING.md` | Manual testing checklist — 40 sections, ~175+ checks. Quick smoke test (~50 🔴 critical checks, ~20 min) + full regression (~175+ checks, ~1.5 hr). Section 40 = Firebase sync checks. |
@@ -343,17 +343,18 @@ Do not wipe or truncate `session_context.md` at any point — entries accumulate
 | Key facts the next session must know | `STATUS.md` ("Current Status & Next Phase" section) |
 | New manual test steps for the feature | `TESTING.md` |
 | New package, route, folder, or convention | `CLAUDE.md` itself |
-| Proposed/potential feature, future-work idea, bug, cleanup, or ops chore | `modunote/BACKLOG.md` — the ONLY place planned work is recorded (rule below) |
+| Proposed/potential feature, future-work idea, bug, cleanup, or ops chore | A GitHub issue in patelmilan03/ModuNote, added to the GitHub Project (https://github.com/users/patelmilan03/projects/3) — the ONLY place planned work is recorded (rule below) |
 
 Write only what is new — do not duplicate content already in the target file. Keep entries concise and factual (no session-specific wording like "in this session we…").
 
-**Rule (2026-07-21, supersedes the 2026-07-08 README-Roadmap rule): `modunote/BACKLOG.md` is the single source of truth for ALL planned work** — features, bugs, cleanup, ops chores, and open decisions — ranked by priority.
-- **Proposing anything new (idea / change / bug):** add exactly ONE row to `BACKLOG.md` with the next free `MN-##` id. Do NOT also write it into README, STATUS, or any other doc. Ids are permanent; never reuse or renumber. Priority lives in the `Rank` column and may be re-sorted freely.
-- **The README "Roadmap" section is now a pointer to `BACKLOG.md`, not a second list.** The spec docs (`PHASE_12_PLAN.md`, `UI_POLISH_PLAN.md`, `SUPABASE_MIGRATION_PLAN.md`) hold the *how* for items already in the backlog; bug repro/fix detail stays in `BUGS.md`. These are referenced by pointer — never duplicated.
-- **When a backlog item ships:** (1) mark its Status `✅ Done` in `BACKLOG.md`, (2) THEN update the relevant permanent docs as usual (`STATUS.md` milestone, `DECISIONS.md` decision, `CLAUDE.md` convention, `BUGS.md` bug ledger, `TESTING.md` steps).
-- **After completing any task, remind the user of pending work** — surface the next 2–3 `⬜ To do` rows from `BACKLOG.md` by rank, so nothing stalls silently.
+**Rule (2026-12-09, supersedes the 2026-07-21 BACKLOG.md rule): the GitHub Project "ModuNote Tracker" (https://github.com/users/patelmilan03/projects/3) is the single source of truth for ALL planned work** — features, bugs, cleanup, ops chores, and open decisions.
+- **Proposing anything new (idea / change / bug):** open ONE GitHub issue in `patelmilan03/ModuNote`, titled `MN-## · <short title>` with the next free `MN-##` id (highest existing id + 1; never reuse or renumber), then add it to the Project and set Status, Priority (P0 Crucial / P1 High / P2 Normal / P3 Low), Owner (Milan / Agent / Both), Area and Issue Type. Do NOT also write it into README, STATUS, BACKLOG, BOARD or any other doc. Agent sessions that cannot reach user-level Projects APIs open the issue and tell Milan it needs adding to the Project.
+- **Priority rule (Milan, 2026-12-09):** no new features until the P0/P1 items are done.
+- **`BACKLOG.md` and `BOARD.md` are frozen historical ledgers**; the README "Roadmap" section points at the Project. The spec docs (`PHASE_12_PLAN.md`, `UI_POLISH_PLAN.md`, `SUPABASE_MIGRATION_PLAN.md`) hold the *how*; bug repro/fix detail stays in `BUGS.md`. Reference them from the issue; never duplicate.
+- **When an item ships:** close the issue (PR body `Closes #n`), set its Project Status to Done by hand (the "item closed" workflow is not enabled), THEN update the permanent docs (`STATUS.md` milestone, `DECISIONS.md` decision, `CLAUDE.md` convention, `BUGS.md` bug ledger, `TESTING.md` steps).
+- **After completing any task, remind the user of pending work** — surface the top 2–3 open P0/P1 items from the Project so nothing stalls silently.
 
-### `BOARD.md` — the active kanban view (works with `BACKLOG.md`, does not replace it)
+### `BOARD.md` — frozen kanban snapshot (superseded 2026-12-09 by the GitHub Project; the maintenance steps below are historical)
 
 `modunote/BOARD.md` is a plain-Markdown Kanban board (Obsidian Kanban format) following the cross-project convention shared with Pitwall and every future project. It is the **at-a-glance working view**; `BACKLOG.md` stays the **deep, exhaustive ranked list + parked tail**. Same `MN-##` ids across both — an item is never renumbered when it moves between them.
 

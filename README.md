@@ -290,9 +290,9 @@ Chronological order: 11.5 → W → 11.6 → 12 (Stages 1–2) → accounts/secu
 
 ## Roadmap
 
-> **The single, canonical, priority-ranked list of ALL planned work now lives in [`modunote/BACKLOG.md`](modunote/BACKLOG.md)** — features, bugs, cleanup, ops, and open decisions, each with a stable `MN-##` id. It supersedes the old per-section `P1–P5` list that used to live here. The spec docs hold the *how* for items already in the backlog (`PHASE_12_PLAN.md` for AI stages, `UI_POLISH_PLAN.md` for the UI queue, `SUPABASE_MIGRATION_PLAN.md` for the migration); `BUGS.md` holds bug repro/fix detail.
+> **The single, canonical list of ALL planned work is the GitHub Project [ModuNote Tracker](https://github.com/users/patelmilan03/projects/3)** (the older ranked ledger is kept in [`modunote/BACKLOG.md`](modunote/BACKLOG.md), frozen on 2026-12-09) — features, bugs, cleanup, ops, and open decisions, each with a stable `MN-##` id. It supersedes the old per-section `P1–P5` list that used to live here. The spec docs hold the *how* for items already in the backlog (`PHASE_12_PLAN.md` for AI stages, `UI_POLISH_PLAN.md` for the UI queue, `SUPABASE_MIGRATION_PLAN.md` for the migration); `BUGS.md` holds bug repro/fix detail.
 
-**Current focus (Chunk A, in order):** `python-jose` security bump → activate Sentry in prod → docs truth audit → **CI/CD pipeline** (GitHub Actions gate → release-signed APK → Firebase App Distribution). See `BACKLOG.md` for the full ranked list and `NEXT_THREAD.md` for executor briefs.
+**Historical focus (Chunk A, superseded by the Project):** `python-jose` security bump → activate Sentry in prod → docs truth audit → **CI/CD pipeline** (GitHub Actions gate → release-signed APK → Firebase App Distribution). See `BACKLOG.md` for the full ranked list and `NEXT_THREAD.md` for executor briefs.
 
 ### Project documentation
 
